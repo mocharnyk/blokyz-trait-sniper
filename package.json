@@ -1,0 +1,21 @@
+{
+  "name": "blokyz-sniper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Trait-based OpenSea sniper for the Blokyz collection, with a live local dashboard.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@opensea/sdk": "^7.1.0",
+    "@opensea/stream-js": "^0.1.3",
+    "dotenv": "^16.4.5",
+    "ethers": "^6.13.4",
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}

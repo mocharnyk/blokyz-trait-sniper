@@ -1,0 +1,8 @@
+{
+  "enabled": false,
+  "dryRun": true,
+  "rules": [
+    { "id": "example", "trait_type": "Archetype", "value": "", "enabled": false, "floorTolerancePct": 0, "maxPriceEth": 0 }
+  ],
+  "autoOffers": []
+}

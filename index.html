@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<title>SITRADERS — Blokyz Trait Sniper</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Rangewise (rangewise.org) palette, matched 2026-09-12 so both dashboards feel like one product */
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #172033;
+    --border: #2f3e56;
+    --border-2: #3b4c67;
+    --text: #e8edf5;
+    --muted: #8a97ab;
+    --accent: #3898ff;
+    --accent-2: #a855f7;
+    --accent-grad: linear-gradient(135deg, var(--accent), var(--accent-2));
+    --green: #4ade80;
+    --red: #f87171;
+    --amber: #facc15;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    position: relative;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 900px 500px at 12% -5%, rgba(56,152,255,0.14), transparent 60%),
+      radial-gradient(ellipse 800px 500px at 100% 10%, rgba(168,85,247,0.10), transparent 55%),
+      radial-gradient(ellipse 700px 600px at 50% 110%, rgba(56,152,255,0.10), transparent 60%),
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: auto, auto, auto, 42px 42px, 42px 42px;
+  }
+  .watermark {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .watermark span {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 800;
+    font-size: clamp(80px, 16vw, 260px);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    transform: rotate(-7deg);
+    background: linear-gradient(135deg, rgba(56,152,255,0.10), rgba(168,85,247,0.10));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(56,152,255,0.07);
+  }
+
+  header, .stats-bar, .tabs, main { position: relative; z-index: 1; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(21, 15, 34, 0.72);
+    backdrop-filter: blur(10px);
+  }
+  header h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 19px; margin: 0; font-weight: 700; letter-spacing: 0.2px;
+    background: var(--accent-grad);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header .sub { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .toggle-wrap { display: flex; align-items: center; gap: 10px; }
+  .switch {
+    position: relative; width: 44px; height: 24px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 20px; cursor: pointer; transition: background 0.15s;
+  }
+  .switch.on { background: var(--green); border-color: var(--green); }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 18px; height: 18px; border-radius: 50%; background: #fff;
+    transition: transform 0.15s;
+  }
+  .switch.on::after { transform: translateX(20px); }
+
+  .stats-bar {
+    display: flex; gap: 28px; flex-wrap: wrap;
+    padding: 14px 28px;
+    background: rgba(21, 15, 34, 0.55);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .stat-chip { display: flex; flex-direction: column; gap: 3px; }
+  .stat-chip .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+  .stat-chip .value { font-size: 14px; font-weight: 600; font-family: 'Space Grotesk', sans-serif; }
+  .stat-chip .value.mono { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 500; color: var(--text); }
+  .stat-chip .value.accent { color: var(--accent); }
+
+  .tabs {
+    display: flex; gap: 4px; padding: 0 28px;
+    background: rgba(21, 15, 34, 0.55);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border); overflow-x: auto;
+  }
+  .tab-btn {
+    background: transparent; border: none; border-bottom: 2px solid transparent;
+    color: var(--muted); padding: 12px 16px; font-size: 13px; font-weight: 600;
+    font-family: 'Space Grotesk', sans-serif;
+    cursor: pointer; border-radius: 0; white-space: nowrap;
+  }
+  .tab-btn:hover { border-color: transparent; color: var(--text); }
+  .tab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+  .tab-count {
+    display: inline-block; background: var(--panel-2); color: var(--muted);
+    font-size: 10px; padding: 1px 6px; border-radius: 10px; margin-left: 5px;
+    font-family: 'Inter', sans-serif; font-weight: 600;
+  }
+  .tab-btn.active .tab-count { background: var(--accent-grad); color: #fff; }
+
+  .tab-panel { max-width: 760px; margin: 0 auto; padding: 24px 28px; }
+  .tab-panel.tab-panel-wide { max-width: 1100px; }
+  .tab-panel[hidden] { display: none; }
+  .tab-panel .card + .card { margin-top: 16px; }
+  .autoOffers-layout { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .autoOffers-layout { grid-template-columns: 1fr; } }
+
+  .rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rules-grid .rule { margin-bottom: 0; }
+  @media (max-width: 720px) { .rules-grid { grid-template-columns: 1fr; } }
+
+  .bid-item {
+    display: flex; justify-content: space-between; align-items: baseline;
+    gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+  .bid-item:last-child { border-bottom: none; }
+  .bid-item.own { color: var(--accent); }
+  .bid-trait { color: var(--muted); font-size: 11px; }
+  .bid-price { font-weight: 600; font-family: 'Space Grotesk', sans-serif; }
+  .bid-maker { font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted); }
+  #liveBidsList { max-height: 560px; overflow-y: auto; }
+
+  .card {
+    background: rgba(21, 15, 34, 0.78);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin: 0 0 14px 0;
+  }
+  .stat-row {
+    display: flex; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row .val { color: var(--text); font-weight: 600; }
+  .stat-row .val.mono { font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); }
+
+  .rule {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .rule-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .rule-name { font-weight: 600; font-family: 'Space Grotesk', sans-serif; }
+  .rule-fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .field input, .field select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); border-radius: 6px; padding: 7px 8px; font-size: 13px;
+    font-family: 'Inter', sans-serif;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+  .field select:disabled { color: var(--muted); }
+  .rule-actions { display: flex; gap: 8px; margin-top: 10px; }
+  button {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 13px; font-size: 12px; cursor: pointer;
+    font-family: 'Inter', sans-serif; font-weight: 500;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary {
+    background: var(--accent-grad); border: none; color: #fff; font-weight: 600;
+    box-shadow: 0 0 0 rgba(56,152,255,0);
+    transition: box-shadow 0.2s;
+  }
+  button.primary:hover { box-shadow: 0 4px 20px rgba(56,152,255,0.35); border: none; }
+  button.danger:hover { border-color: var(--red); color: var(--red); }
+  button.small { padding: 4px 9px; font-size: 11px; }
+
+  .mini-switch {
+    width: 32px; height: 18px; border-radius: 20px; position: relative;
+    background: var(--panel); border: 1px solid var(--border); cursor: pointer;
+  }
+  .mini-switch.on { background: var(--green); border-color: var(--green); }
+  .mini-switch::after {
+    content: ""; position: absolute; top: 1px; left: 1px;
+    width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform 0.15s;
+  }
+  .mini-switch.on::after { transform: translateX(14px); }
+
+  #addRuleForm {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px;
+    border-top: 1px solid var(--border); padding-top: 14px;
+  }
+  #addRuleForm input { grid-column: span 1; }
+  #addRuleForm button { grid-column: span 2; }
+
+  .log-item {
+    display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border);
+    font-size: 12.5px; align-items: baseline;
+  }
+  .log-item:last-child { border-bottom: none; }
+  .log-time { color: var(--muted); font-family: ui-monospace, monospace; font-size: 11px; white-space: nowrap; }
+  .log-badge {
+    font-size: 10px; padding: 2px 6px; border-radius: 4px; text-transform: uppercase;
+    font-weight: 700; white-space: nowrap; font-family: 'Space Grotesk', sans-serif;
+  }
+  .log-badge.seen { background: #16283f; color: #8ec5ff; }
+  .log-badge.attempt { background: #3a3320; color: var(--amber); }
+  .log-badge.success { background: #123a2c; color: var(--green); }
+  .log-badge.failed { background: #3a1520; color: var(--red); }
+  .log-badge.skipped { background: #16283f; color: var(--muted); }
+  .log-badge.config { background: #16283f; color: var(--accent); }
+  .log-badge.error { background: #3a1520; color: var(--red); }
+  .log-badge.dryrun { background: #3a3320; color: var(--amber); }
+  .log-badge.offer_placed { background: #123a2c; color: var(--green); }
+  .log-badge.outbid { background: #3a3320; color: var(--amber); }
+  .log-badge.rebid { background: #16283f; color: var(--accent); }
+  .log-badge.ceiling_reached { background: #3a1520; color: var(--red); }
+  .log-badge.heartbeat { background: #14261f; color: var(--green); opacity: 0.75; }
+  .log-text { flex: 1; }
+  #activityList { max-height: 480px; overflow-y: auto; }
+  .empty { color: var(--muted); text-align: center; padding: 20px 0; font-size: 12.5px; }
+
+  /* Dark dashboard theme. Overrides the palette above. */
+  :root {
+    --bg-0: #0a0e14; --bg-1: #11161d;
+    --card: #161b22; --card-hover: #1a2029;
+    --text: #e6edf3; --muted: #8b949e; --faint: #6e7681;
+    --acc: #58a6ff; --acc-bg: rgba(88,166,255,.10);
+    --ok: #3fb950; --ok-bg: rgba(63,185,80,.16);
+    --err: #ff6b6b; --err-bg: rgba(255,107,107,.15);
+    --warn: #d29922; --warn-bg: rgba(210,153,34,.16);
+    --idle-bg: rgba(139,148,158,.14);
+    --line: rgba(255,255,255,.06); --line-2: rgba(255,255,255,.10);
+    --shadow: 0 1px 2px rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.18);
+    --font: "Inter","Geist","Geist Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+
+    /* старі змінні → нові значення */
+    --bg: var(--bg-0);
+    --panel: var(--card);
+    --panel-2: var(--bg-1);
+    --border: var(--line);
+    --border-2: var(--line-2);
+    --accent: var(--acc);
+    --accent-2: rgba(88,166,255,.35);
+    --accent-grad: linear-gradient(var(--acc), var(--acc));
+    --green: var(--ok);
+    --red: var(--err);
+    --amber: var(--warn);
+  }
+  html { background: var(--bg-0); }
+  body {
+    background: linear-gradient(180deg, var(--bg-0) 0%, var(--bg-1) 100%) fixed;
+    font-family: var(--font);
+    font-feature-settings: "cv11","ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before, .watermark { display: none; }
+  :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+  /* шапка, плитки показників, вкладки */
+  header, .tabs { background: rgba(10,14,20,.72); backdrop-filter: blur(10px); }
+  header h1 {
+    font-family: var(--font); font-size: 22px; letter-spacing: -.01em;
+    background: none; -webkit-text-fill-color: var(--text); color: var(--text);
+  }
+  header .sub { font-size: 13px; }
+  .stats-bar {
+    display: grid; gap: 16px; padding: 20px 28px 4px;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    background: none; backdrop-filter: none; border-bottom: 0;
+  }
+  .stat-chip {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    box-shadow: var(--shadow); padding: 14px 18px; gap: 6px; min-width: 0;
+    transition: background .18s, border-color .18s;
+  }
+  .stat-chip:hover { background: var(--card-hover); border-color: var(--line-2); }
+  .stat-chip .label { font-size: 12px; text-transform: none; letter-spacing: 0; }
+  .stat-chip .value {
+    font-family: var(--font); font-size: 22px; font-weight: 700;
+    letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  }
+  .stat-chip .value.mono { font-size: 12px; word-break: break-all; }
+  .stat-chip .value.accent { color: var(--text); }
+
+  .tabs { padding: 0 28px; }
+  .tab-btn {
+    position: relative; font-family: var(--font); font-size: 14px; font-weight: 500;
+    background: none; border: 0; border-radius: 0; box-shadow: none;
+  }
+  .tab-btn:hover { background: none; border: 0; }
+  .tab-btn.active { border: 0; }
+  .tab-btn.active::after {
+    content: ""; position: absolute; left: 12px; right: 12px; bottom: 0;
+    height: 3px; border-radius: 3px; background: var(--acc);
+  }
+  .tab-count { font-family: var(--font); background: var(--idle-bg); border-radius: 999px; }
+  .tab-btn.active .tab-count { background: var(--acc-bg); color: var(--acc); }
+
+  /* на всю ширину екрана */
+  .tab-panel, .tab-panel.tab-panel-wide { max-width: none; margin: 0; }
+  #rulesList, .rules-grid {
+    display: grid; gap: 12px; align-items: start;
+    grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  }
+  #rulesList .rule, .rules-grid .rule { margin-bottom: 0; }
+  #rulesList .empty, .rules-grid .empty { grid-column: 1 / -1; }
+  @media (min-width: 900px) { #addRuleForm { grid-template-columns: repeat(4, 1fr); } }
+
+  /* картки */
+  .card {
+    background: var(--card); backdrop-filter: none; border: 1px solid var(--line);
+    border-radius: 18px; box-shadow: var(--shadow);
+    transition: background .18s, border-color .18s;
+  }
+  .card:hover { background: var(--card-hover); border-color: var(--line-2); }
+  .card h2 {
+    font-family: var(--font); font-size: 17px; font-weight: 700; color: var(--text);
+    text-transform: none; letter-spacing: -.01em;
+  }
+  .rule { border-radius: 14px; }
+  .rule:hover { border-color: var(--line-2); }
+  .rule-name, .bid-price { font-family: var(--font); }
+
+  /* кнопки */
+  button {
+    background: rgba(255,255,255,.02); border: 1px solid var(--line-2); border-radius: 10px;
+    font-family: var(--font); transition: background .15s, border-color .15s;
+  }
+  button:hover { background: var(--acc-bg); border-color: rgba(88,166,255,.35); }
+  button.primary { background: #238636; border: 1px solid #2ea043; box-shadow: none; }
+  button.primary:hover { background: #2a9a40; border: 1px solid #2ea043; box-shadow: none; }
+  button.danger { background: none; border-color: rgba(255,107,107,.6); color: var(--err); }
+  button.danger:hover { background: var(--err-bg); border-color: rgba(255,107,107,.6); color: var(--err); }
+
+  /* поля */
+  .field input, .field select, input, select {
+    border-radius: 10px; font-family: var(--font);
+  }
+  .field input, .field select { background: var(--bg-0); border-color: var(--line-2); }
+  .field input:focus, .field select:focus, input:focus { outline: 2px solid var(--acc); border-color: transparent; }
+  #testTokenId, #rarityTokenId { border-radius: 10px !important; border-color: var(--line-2) !important; max-width: 420px; }
+
+  /* перемикачі */
+  .switch, .mini-switch { background: var(--idle-bg); border-color: var(--line-2); }
+  .switch.on, .mini-switch.on { background: var(--ok); border-color: var(--ok); box-shadow: 0 0 8px rgba(63,185,80,.6); }
+
+  /* бейджі-пігулки в активності */
+  .log-badge { font-family: var(--font); border-radius: 999px; padding: 3px 9px; background: var(--idle-bg); color: var(--muted); }
+  .log-badge.success, .log-badge.offer_placed, .log-badge.sold, .log-badge.heartbeat { background: var(--ok-bg); color: var(--ok); }
+  .log-badge.failed, .log-badge.error, .log-badge.ceiling_reached { background: var(--err-bg); color: var(--err); }
+  .log-badge.attempt, .log-badge.dryrun, .log-badge.outbid, .log-badge.retry { background: var(--warn-bg); color: var(--warn); }
+  .log-badge.seen, .log-badge.config, .log-badge.rebid, .log-badge.relist { background: var(--acc-bg); color: var(--acc); }
+
+  /* плитки профіту + таблиця */
+  #tab-profit .card { overflow-x: auto; }
+  #tab-profit .card > div { flex-wrap: wrap; gap: 16px !important; }
+  #tab-profit .card > div > div {
+    flex: 1 1 180px; background: var(--bg-1); border: 1px solid var(--line);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 14px 18px;
+  }
+  #tab-profit .card > div > div > div:last-child {
+    font-size: 26px !important; font-weight: 700 !important;
+    letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  }
+  #tab-profit td { font-variant-numeric: tabular-nums; }
+
+  /* кнопка повернення на спільну панель */
+  .toggle-wrap { margin-left: auto; }
+  .back-panel {
+    margin-left: 20px; padding: 7px 12px; border-radius: 10px; white-space: nowrap;
+    color: var(--text); font-size: 15px; font-weight: 600; text-decoration: none;
+    transition: color .15s, background .15s;
+  }
+  .back-panel:hover { color: var(--acc); background: var(--acc-bg); }
+
+  /* телефон: перемикачі стовпчиком, плитки по дві */
+  @media (max-width: 720px) {
+    .toggle-wrap { margin-left: 0; }
+    .back-panel { order: -1; align-self: flex-start; margin: 0 0 0 -12px; }
+    header { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px 16px; }
+    .toggle-wrap { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; }
+    .toggle-wrap > span:not([id]) { display: none; }
+    .stats-bar { grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 16px 4px; }
+    .stat-chip { padding: 12px 14px; }
+    .stat-chip:nth-child(2) { grid-column: 1 / -1; order: 1; }
+    .stat-chip .value { font-size: 18px; }
+    .tabs { padding: 0 8px; }
+    .tab-panel { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="watermark"><span>SITRADERS</span></div>
+
+<header>
+  <div>
+    <h1>SITRADERS</h1>
+    <div class="sub" id="subtitle">Blokyz Trait Sniper — завантаження…</div>
+  </div>
+  <div class="toggle-wrap">
+    <span id="dryRunLabel" class="sub">dry-run: —</span>
+    <div class="switch" id="dryRunToggle"></div>
+    <span style="width:16px;"></span>
+    <span id="autoRelistLabel" class="sub">авто-релістинг: —</span>
+    <div class="switch" id="autoRelistToggle"></div>
+    <span style="width:16px;"></span>
+    <span id="botStateLabel" class="sub">бот вимкнено</span>
+    <div class="switch" id="botToggle"></div>
+  </div>
+</header>
+
+<div class="stats-bar">
+  <div class="stat-chip">
+    <span class="label">Floor price</span>
+    <span class="value" id="floorVal">—</span>
+  </div>
+  <div class="stat-chip">
+    <span class="label">Гаманець</span>
+    <span class="value mono" id="walletVal">—</span>
+  </div>
+  <div class="stat-chip">
+    <span class="label">ETH баланс</span>
+    <span class="value accent" id="ethBalVal">—</span>
+  </div>
+  <div class="stat-chip">
+    <span class="label">WETH баланс</span>
+    <span class="value accent" id="wethBalVal">—</span>
+  </div>
+  <div class="stat-chip">
+    <span class="label">Оновлено floor</span>
+    <span class="value" id="floorTimeVal">—</span>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="sniping" onclick="switchTab('sniping')">
+    Снайпінг лістингів <span class="tab-count" id="countSniping">0</span>
+  </button>
+  <button class="tab-btn" data-tab="autoOffers" onclick="switchTab('autoOffers')">
+    Авто-офери <span class="tab-count" id="countAutoOffers">0</span>
+  </button>
+  <button class="tab-btn" data-tab="activity" onclick="switchTab('activity')">Активність</button>
+  <button class="tab-btn" data-tab="profit" onclick="switchTab('profit')">
+    Профіт <span class="tab-count" id="countProfit">0</span>
+  </button>
+  <button class="tab-btn" data-tab="topRar" onclick="switchTab('topRar')">
+    🏆 Топ рар <span class="tab-count" id="countArchetype">0</span>
+  </button>
+  <button class="tab-btn" data-tab="midRar" onclick="switchTab('midRar')">
+    🥈 Мід рар <span class="tab-count" id="countMidTier">0</span>
+  </button>
+</div>
+
+<main>
+  <div class="tab-panel" id="tab-sniping">
+    <div class="card">
+      <h2>Правила снайпінгу (авто-купівля за floor)</h2>
+      <div id="rulesList"></div>
+
+      <div id="addRuleForm">
+        <div class="field" style="grid-column: span 2;">
+          <label>Trait type</label>
+          <select id="newTraitType"><option value="">Обери трейт...</option></select>
+        </div>
+        <div class="field" style="grid-column: span 2;">
+          <label>Значення</label>
+          <select id="newTraitValue" disabled><option value="">Спочатку обери трейт</option></select>
+        </div>
+        <div class="field">
+          <label>Floor tolerance %</label>
+          <input id="newTolerance" type="number" value="5" />
+        </div>
+        <div class="field">
+          <label>Max price (ETH)</label>
+          <input id="newMaxPrice" type="number" step="0.001" value="0.12" />
+        </div>
+        <button class="primary" onclick="addRule()">+ Додати правило</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel tab-panel-wide" id="tab-autoOffers" hidden>
+    <div class="autoOffers-layout">
+      <div>
+        <div class="card">
+          <h2>Авто-офери (bidding war, з автопідняттям до стелі)</h2>
+          <p style="color:var(--muted); font-size:12px; margin:-6px 0 14px;">
+            Бот сам піднімає ставку, коли хтось перебиває, поки не досягне стелі.
+            Можна запустити декілька — по одному на кожен трейт, який цікавить.
+            Потрібен WETH на балансі. Скасування старого офера — безкоштовне (off-chain).
+          </p>
+          <div id="autoOffersList"></div>
+
+          <div id="autoOfferForm" style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:14px; border-top:1px solid var(--border); padding-top:14px;">
+            <div class="field" style="grid-column: span 2;">
+              <label>Trait type</label>
+              <select id="aoTraitType"><option value="">Обери трейт...</option></select>
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <label>Значення</label>
+              <select id="aoTraitValue" disabled onchange="checkBestOffer()"><option value="">Спочатку обери трейт</option></select>
+            </div>
+            <div style="grid-column: span 2; font-size:12px; color:var(--muted); margin-top:-4px;" id="bestOfferInfo"></div>
+            <div class="field">
+              <label>Стартова ціна (ETH) — вручну, не з OpenSea</label>
+              <input id="aoStartPrice" type="number" step="0.001" placeholder="напр. 0.08" />
+            </div>
+            <div class="field">
+              <label>Стеля (ETH)</label>
+              <input id="aoCeiling" type="number" step="0.001" placeholder="напр. 0.15" />
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <label>Мінімальний крок підняття (ETH)</label>
+              <input id="aoIncrement" type="number" step="0.001" value="0.001" />
+            </div>
+            <button class="primary" style="grid-column: span 2;" onclick="createAutoOffer()">+ Запустити авто-офер</button>
+          </div>
+          <div id="autoOfferStatus" style="font-size:12px; color:var(--muted); margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Живі біди з OpenSea</h2>
+        <p style="color:var(--muted); font-size:11px; margin:-6px 0 12px;">
+          Кожен офер на трейт цієї колекції, який бачить бот — незалежно від того,
+          чи є в тебе правило на нього.
+        </p>
+        <div id="liveBidsList"><div class="empty">Поки що немає даних</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-activity" hidden>
+    <div class="card">
+      <h2>Тест конкретного токена</h2>
+      <p style="color:var(--muted); font-size:12px; margin:-6px 0 14px;">
+        Прожени вже виставлений на OpenSea лот через ту саму логіку, що й реальний бот —
+        не чекаючи нового лістингу. Якщо dry-run увімкнено, купівлі не буде, лише перевірка.
+      </p>
+      <div style="display:flex; gap:8px;">
+        <input id="testTokenId" type="number" placeholder="напр. 7713" style="flex:1; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:6px; padding:7px 10px; font-size:13px;" />
+        <button class="primary" onclick="testToken()">Перевірити</button>
+      </div>
+      <div id="testTokenResult" style="font-size:12px; color:var(--muted); margin-top:10px;"></div>
+    </div>
+    <div class="card" style="margin-top:16px;">
+      <h2>Активність (наживо)</h2>
+      <div id="activityList"><div class="empty">Поки що подій немає</div></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-profit" hidden>
+    <div class="card">
+      <h2>Профіт по угодах</h2>
+      <div style="display:flex; gap:24px; margin:-4px 0 16px;">
+        <div>
+          <div style="color:var(--muted); font-size:11px;">Продано NFT</div>
+          <div style="font-size:20px; font-weight:600;" id="profitSoldCount">0</div>
+        </div>
+        <div>
+          <div style="color:var(--muted); font-size:11px;">Собівартість</div>
+          <div style="font-size:20px; font-weight:600;" id="profitTotalCost">0 ETH</div>
+        </div>
+        <div>
+          <div style="color:var(--muted); font-size:11px;">Виручка (після комісій)</div>
+          <div style="font-size:20px; font-weight:600;" id="profitTotalRevenue">0 ETH</div>
+        </div>
+        <div>
+          <div style="color:var(--muted); font-size:11px;">Профіт (всього)</div>
+          <div style="font-size:20px; font-weight:600;" id="profitTotalNet">0 ETH</div>
+        </div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; font-size:13px;">
+        <thead>
+          <tr style="text-align:left; color:var(--muted); border-bottom:1px solid var(--border);">
+            <th style="padding:6px 8px;">Token</th>
+            <th style="padding:6px 8px;">Трейти</th>
+            <th style="padding:6px 8px;">Купівля</th>
+            <th style="padding:6px 8px;">Продаж</th>
+            <th style="padding:6px 8px;">Чистими</th>
+            <th style="padding:6px 8px;">Профіт</th>
+            <th style="padding:6px 8px;">Дата продажу</th>
+          </tr>
+        </thead>
+        <tbody id="profitTableBody">
+          <tr><td colspan="7" style="padding:16px 8px; color:var(--muted);">Поки що немає завершених угод</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="tab-panel tab-panel-wide" id="tab-topRar" hidden>
+    <div class="card">
+      <h2>🔍 Перевірка токена (без ризику купівлі)</h2>
+      <p style="color:var(--muted); font-size:12px; margin:-6px 0 14px;">
+        Впиши номер токена — покажу його реальні трейти й скільки таких в усій
+        колекції (з живих даних OpenSea). Нічого не купує, безпечно тицяти будь-коли.
+      </p>
+      <div style="display:flex; gap:8px;">
+        <input id="rarityTokenId" type="number" placeholder="напр. 9016" style="flex:1; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:6px; padding:7px 10px; font-size:13px;" onkeydown="if(event.key==='Enter') checkTokenRarity()" />
+        <button class="primary" onclick="checkTokenRarity()">Перевірити</button>
+      </div>
+      <div id="rarityResult" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px; border-color:var(--accent-2);">
+      <h2>🏆 Топ рар — найрідкісніші архетипи (hold)</h2>
+      <p style="color:var(--muted); font-size:12px; margin:-6px 0 14px;">
+        12 правил на найрідкісніші архетипи (крім 1-of-1), по одному на кожну
+        Era×Faction. Кожне правило прив'язане до Era + Faction + Archetype разом —
+        не спрацює на чужу Era, навіть якщо назва архетипу співпаде.
+        Ціна судиться <b>лише по Max price</b> (не по колекційному флору).
+        Постав реальний Max price по кожному — з заглушкою 0.5 ETH bulk-перемикач
+        правило <b>не увімкне</b>. Куплене тримається, не флипається.
+      </p>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button class="primary" onclick="seedArchetypeRules(this)">Засіяти / оновити 12 правил</button>
+        <span style="width:8px;"></span>
+        <span id="archetypeToggleLabel" class="sub">archetype-снайпінг: вимкнено</span>
+        <div class="switch" id="archetypeToggle"></div>
+        <span style="width:8px;"></span>
+        <button class="small" onclick="disableAllInSection('archetypeSnipe')">Зняти всі галочки (топ рар)</button>
+      </div>
+      <div id="archetypeSeedResult" style="font-size:12px; color:var(--muted); margin-top:10px;"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>Топ рар правила (hold, не флипаються)</h2>
+      <div id="archetypeRulesList" class="rules-grid"></div>
+    </div>
+  </div>
+
+  <div class="tab-panel tab-panel-wide" id="tab-midRar" hidden>
+    <div class="card" style="border-color:var(--border);">
+      <h2>🥈 Мід рар архетипи (флип, звичайна цінова логіка)</h2>
+      <p style="color:var(--muted); font-size:12px; margin:-6px 0 14px;">
+        Усі архетипи з реальною кількістю ≤79 на всю колекцію (з живих даних
+        OpenSea post-ревіл), крім тих 12, що вже в «Топ рар». На відміну від
+        топ рар — ціна тут судиться як у звичайному снайпінгу: <b>флор колекції ×
+        (1 + Floor tolerance%)</b> AND Max price, і куплений токен одразу
+        флипається (авто-релістинг), а не тримається. Виставлені % і ціна —
+        заглушки, підбери самостійно перед вмиканням кожного.
+      </p>
+      <button class="primary" onclick="seedMidTierRules(this)">Засіяти / оновити правила</button>
+      <span style="width:8px;"></span>
+      <button class="small" onclick="disableAllInSection('archetypeMidTier')">Зняти всі галочки (мід рар)</button>
+      <div id="midTierSeedResult" style="font-size:12px; color:var(--muted); margin-top:10px;"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>Мід рар правила (флип)</h2>
+      <div id="midTierRulesList" class="rules-grid"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+function switchTab(name) {
+  document.querySelectorAll('.tab-panel').forEach((el) => {
+    el.hidden = el.id !== 'tab-' + name;
+  });
+  document.querySelectorAll('.tab-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tab === name);
+  });
+}
+
+let state = null;
+let traitsData = { categories: {}, counts: {} };
+
+async function loadTraits() {
+  try {
+    const res = await fetch('/api/traits');
+    traitsData = await res.json();
+    populateTraitTypeSelect('newTraitType', 'newTraitValue');
+    populateTraitTypeSelect('aoTraitType', 'aoTraitValue');
+  } catch (err) {
+    console.error('Failed to load traits', err);
+  }
+}
+
+function populateTraitTypeSelect(typeId, valueId) {
+  const typeSelect = document.getElementById(typeId);
+  const types = Object.keys(traitsData.counts || {});
+  const current = typeSelect.value;
+  typeSelect.innerHTML =
+    '<option value="">Обери трейт...</option>' +
+    types.map((t) => `<option value="${t}">${t}</option>`).join('');
+  if (types.includes(current)) typeSelect.value = current;
+  typeSelect.onchange = () => populateValueSelect(typeId, valueId);
+  populateValueSelect(typeId, valueId);
+}
+
+function populateValueSelect(typeId, valueId) {
+  const typeSelect = document.getElementById(typeId);
+  const valueSelect = document.getElementById(valueId);
+  const type = typeSelect.value;
+  if (!type) {
+    valueSelect.innerHTML = '<option value="">Спочатку обери трейт</option>';
+    valueSelect.disabled = true;
+    return;
+  }
+  const values = (traitsData.counts && traitsData.counts[type]) || {};
+  // For Archetype specifically: this list is huge (70+ values) and almost all
+  // of it is "floor" — extremely common archetypes nobody would ever hand-add
+  // a rule for. Cut it down to just the rare tier (count <= 79, the same
+  // threshold used everywhere else in this dashboard for top/mid rar) and
+  // sort rarest-first, so picking one doesn't mean scrolling past a thousand
+  // Netizens first. Every other trait type (Era/Faction/Status/...) keeps the
+  // original most-common-first order — those lists are short either way.
+  const RARE_ARCHETYPE_MAX_COUNT = 79;
+  let entries = Object.entries(values);
+  if (type === 'Archetype') {
+    entries = entries.filter(([, c]) => c <= RARE_ARCHETYPE_MAX_COUNT).sort((a, b) => a[1] - b[1]);
+  } else {
+    entries.sort((a, b) => b[1] - a[1]);
+  }
+  valueSelect.disabled = false;
+  valueSelect.innerHTML =
+    '<option value="">Обери значення...</option>' +
+    entries.map(([v, c]) => `<option value="${v}">${v} (${c})</option>`).join('');
+}
+
+async function fetchState() {
+  try {
+    const res = await fetch('/api/state');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    state = await res.json();
+    const sub = document.getElementById('subtitle');
+    if (sub) sub.style.opacity = '1';
+    render();
+  } catch (err) {
+    // Bot is probably restarting (we redeploy during the reveal). Keep showing
+    // the last good state, just dim it and say so — don't blank the page.
+    const sub = document.getElementById('subtitle');
+    if (sub) {
+      sub.textContent = 'втрата зв’язку з ботом — перепідключення…';
+      sub.style.opacity = '0.55';
+    }
+  }
+}
+
+// Small "живий флор" line for a rar/mid-rar rule card, from the server's
+// periodically-refreshed cache (see ruleFloorCache in server.js) — informational
+// only, never used by the bot itself for pricing. Empty string until the
+// first background sweep has run for this rule (e.g. right after enabling it).
+function floorLabel(ruleId) {
+  const entry = (state.ruleFloors || {})[ruleId];
+  if (!entry) return '<span style="color:var(--muted); font-size:11px;">живий флор: ще не порахований</span>';
+  const ago = Math.round((Date.now() - new Date(entry.checkedAt).getTime()) / 60000);
+  const agoLabel = ago < 1 ? 'щойно' : `${ago} хв тому`;
+  const val = entry.floorEth != null ? `${entry.floorEth} ETH` : 'не знайдено лістингів';
+  return `<span style="color:var(--muted); font-size:11px;">живий флор: <b style="color:var(--text);">${val}</b> (оновлено ${agoLabel})</span>`;
+}
+
+function render() {
+  document.getElementById('subtitle').textContent =
+    `Blokyz Trait Sniper — колекція: ${state.collection}`;
+  document.getElementById('floorVal').textContent =
+    state.floor.eth != null ? state.floor.eth + ' ETH' : '—';
+  document.getElementById('walletVal').textContent = state.wallet;
+  document.getElementById('floorTimeVal').textContent =
+    state.floor.lastCheck ? new Date(state.floor.lastCheck).toLocaleTimeString('uk-UA') : '—';
+
+  const bal = state.balances || {};
+  document.getElementById('ethBalVal').textContent =
+    bal.eth != null ? Number(bal.eth).toFixed(4) + ' ETH' : '—';
+  document.getElementById('wethBalVal').textContent =
+    bal.weth != null ? Number(bal.weth).toFixed(4) + ' WETH' : '—';
+
+  const toggle = document.getElementById('botToggle');
+  toggle.className = 'switch' + (state.config.enabled ? ' on' : '');
+  document.getElementById('botStateLabel').textContent =
+    state.config.enabled ? 'бот активний' : 'бот вимкнено';
+
+  const dryToggle = document.getElementById('dryRunToggle');
+  dryToggle.className = 'switch' + (state.config.dryRun ? ' on' : '');
+  document.getElementById('dryRunLabel').textContent =
+    state.config.dryRun ? 'dry-run: увімкнено' : 'dry-run: ВИМКНЕНО (реальні купівлі)';
+
+  const relistToggle = document.getElementById('autoRelistToggle');
+  relistToggle.className = 'switch' + (state.config.autoRelistEnabled ? ' on' : '');
+  document.getElementById('autoRelistLabel').textContent =
+    state.config.autoRelistEnabled ? 'авто-релістинг: увімкнено' : 'авто-релістинг: вимкнено';
+
+  const archetypeRules = state.config.rules.filter((r) => r.archetypeSnipe);
+  const archetypeAllOn = archetypeRules.length > 0 && archetypeRules.every((r) => r.enabled);
+  const archetypeToggle = document.getElementById('archetypeToggle');
+  archetypeToggle.className = 'switch' + (archetypeAllOn ? ' on' : '');
+  document.getElementById('archetypeToggleLabel').textContent =
+    archetypeRules.length === 0
+      ? 'archetype-снайпінг: спочатку засій правила'
+      : `archetype-снайпінг: ${archetypeAllOn ? 'УВІМКНЕНО' : 'вимкнено'} (${archetypeRules.length} правил)`;
+
+  const rulesList = document.getElementById('rulesList');
+  const archetypeRulesList = document.getElementById('archetypeRulesList');
+  const midTierRulesList = document.getElementById('midTierRulesList');
+  rulesList.innerHTML = '';
+  archetypeRulesList.innerHTML = archetypeRules.length
+    ? ''
+    : '<div class="empty">Ще нема — натисни "Засіяти 12 правил" вище</div>';
+  document.getElementById('countArchetype').textContent = archetypeRules.length;
+  const midTierRules = state.config.rules.filter((r) => r.archetypeMidTier);
+  midTierRulesList.innerHTML = midTierRules.length
+    ? ''
+    : '<div class="empty">Ще нема — натисни "Засіяти правила" вище</div>';
+  document.getElementById('countMidTier').textContent = midTierRules.length;
+
+  state.config.rules.forEach((rule) => {
+    const el = document.createElement('div');
+    el.className = 'rule';
+
+    if (rule.archetypeSnipe) {
+      // Archetype rules gate on Max price ONLY (collection-floor tolerance is
+      // meaningless for a pull worth many multiples of floor). They also must
+      // have a confirmed, non-placeholder price before the bulk reveal toggle
+      // will enable them.
+      const critLabel = (rule.criteria || [])
+        .filter((c) => c.trait_type !== 'Archetype')
+        .map((c) => `${c.trait_type}: ${c.value}`).join(' · ');
+      const rarityLabel = rule.exactCount
+        ? `${rule.exactCount} шт. з 9996 <span style="color:var(--muted); font-weight:400;" title="точна кількість з reveal-odds таблиці">(1 з ~${rule.rarity1in} у Faction)</span>`
+        : rule.rarity1in
+          ? `1 із ~${rule.rarity1in} <span title="відносно розміру Faction, не всієї колекції">(в межах Faction)</span>`
+          : '';
+      const confirmed = rule.priceConfirmed === true;
+      el.innerHTML = `
+        <div class="rule-top">
+          <span class="rule-name">${rule.value}${rarityLabel ? ` <span style="color:var(--amber); font-weight:600; font-size:11px;">· ${rarityLabel}</span>` : ''}${critLabel ? ` <span style="color:var(--muted); font-weight:400; font-size:12px;">(${critLabel})</span>` : ''}</span>
+          <div class="mini-switch ${rule.enabled ? 'on' : ''}" onclick="toggleRule('${rule.id}')"></div>
+        </div>
+        <div style="margin:-4px 0 8px;">${floorLabel(rule.id)}</div>
+        <div class="rule-fields">
+          <div class="field" style="grid-column: span 2;">
+            <label>Max price (ETH) ${confirmed
+              ? '<span style="color:var(--green)">✓ підтверджено</span>'
+              : '<span style="color:var(--amber)">⚠ заглушка — встанови ціну</span>'}</label>
+            <input type="number" step="0.001" value="${rule.maxPriceEth}"
+              onchange="updateRule('${rule.id}', 'maxPriceEth', this.value)" />
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <button class="danger small" onclick="removeRule('${rule.id}')">Видалити</button>
+          </div>
+        </div>
+      `;
+      archetypeRulesList.appendChild(el);
+      return;
+    }
+
+    if (rule.archetypeMidTier) {
+      // Standard price gate (floor + tolerance% + maxPrice), flips like a
+      // normal rule — same fields as the plain rulesList cards, just routed
+      // into their own section and labeled with the archetype's exact count.
+      const critLabel = (rule.criteria || [])
+        .filter((c) => c.trait_type !== 'Archetype')
+        .map((c) => `${c.trait_type}: ${c.value}`).join(' · ');
+      const rarityLabel = rule.exactCount ? `${rule.exactCount} шт. з 9996` : '';
+      el.innerHTML = `
+        <div class="rule-top">
+          <span class="rule-name">${rule.value}${rarityLabel ? ` <span style="color:var(--amber); font-weight:600; font-size:11px;">· ${rarityLabel}</span>` : ''}${critLabel ? ` <span style="color:var(--muted); font-weight:400; font-size:12px;">(${critLabel})</span>` : ''}</span>
+          <div class="mini-switch ${rule.enabled ? 'on' : ''}" onclick="toggleRule('${rule.id}')"></div>
+        </div>
+        <div style="margin:-4px 0 8px;">${floorLabel(rule.id)}</div>
+        <div class="rule-fields">
+          <div class="field">
+            <label>Floor tolerance %</label>
+            <input type="number" value="${rule.floorTolerancePct}"
+              onchange="updateRule('${rule.id}', 'floorTolerancePct', this.value)" />
+          </div>
+          <div class="field">
+            <label>Max price (ETH)</label>
+            <input type="number" step="0.001" value="${rule.maxPriceEth}"
+              onchange="updateRule('${rule.id}', 'maxPriceEth', this.value)" />
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <button class="danger small" onclick="removeRule('${rule.id}')">Видалити</button>
+          </div>
+        </div>
+      `;
+      midTierRulesList.appendChild(el);
+      return;
+    }
+
+    el.innerHTML = `
+      <div class="rule-top">
+        <span class="rule-name">${rule.trait_type}: ${rule.value}</span>
+        <div class="mini-switch ${rule.enabled ? 'on' : ''}" onclick="toggleRule('${rule.id}')"></div>
+      </div>
+      <div class="rule-fields">
+        <div class="field">
+          <label>Floor tolerance %</label>
+          <input type="number" value="${rule.floorTolerancePct}"
+            onchange="updateRule('${rule.id}', 'floorTolerancePct', this.value)" />
+        </div>
+        <div class="field">
+          <label>Max price (ETH)</label>
+          <input type="number" step="0.001" value="${rule.maxPriceEth}"
+            onchange="updateRule('${rule.id}', 'maxPriceEth', this.value)" />
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button class="danger small" onclick="removeRule('${rule.id}')">Видалити</button>
+        </div>
+      </div>
+    `;
+    rulesList.appendChild(el);
+  });
+
+  const activityList = document.getElementById('activityList');
+  if (!state.activity.length) {
+    activityList.innerHTML = '<div class="empty">Поки що подій немає</div>';
+  } else {
+    activityList.innerHTML = state.activity.map((e) => {
+      const time = new Date(e.time).toLocaleTimeString('uk-UA');
+      let text = e.message || (e.tokenId ? `Token #${e.tokenId}${e.priceEth ? ' @ ' + e.priceEth + ' ETH' : ''}${e.rule ? ' — ' + e.rule : ''}` : '');
+      if (e.type === 'failed' && e.message && text !== e.message) text += ` (${e.message})`;
+      return `<div class="log-item">
+        <span class="log-time">${time}</span>
+        <span class="log-badge ${e.type}">${e.type}</span>
+        <span class="log-text">${text}</span>
+      </div>`;
+    }).join('');
+  }
+
+  const autoOffersList = document.getElementById('autoOffersList');
+  const statusLabels = {
+    active: 'активний',
+    placing: 'розміщення…',
+    at_ceiling: 'досягнуто стелю',
+    insufficient_weth: 'бракує WETH',
+    error: 'помилка',
+  };
+  const statusColors = {
+    active: 'var(--green)',
+    placing: 'var(--muted)',
+    at_ceiling: 'var(--red)',
+    insufficient_weth: 'var(--red)',
+    error: 'var(--red)',
+  };
+  if (!state.config.autoOffers || !state.config.autoOffers.length) {
+    autoOffersList.innerHTML = '<div class="empty">Немає активних авто-оферів</div>';
+  } else {
+    autoOffersList.innerHTML = state.config.autoOffers.map((r) => `
+      <div class="rule">
+        <div class="rule-top">
+          <span class="rule-name">${r.trait_type}: ${r.value}</span>
+          <div class="mini-switch ${r.enabled ? 'on' : ''}" onclick="toggleAutoOffer('${r.id}')"></div>
+        </div>
+        <div class="stat-row"><span>Поточна ставка (наша)</span><span class="val">${r.currentPriceEth ?? '—'} ETH</span></div>
+        <div class="stat-row"><span>Ринковий максимум (бачив бот)</span><span class="val" style="color:var(--amber);">${r.highestSeenBidEth ?? '—'} ETH</span></div>
+        <div class="stat-row"><span>Стеля</span><span class="val">${r.ceilingEth} ETH</span></div>
+        <div class="stat-row"><span>Крок підняття</span><span class="val">${r.minIncrementEth} ETH</span></div>
+        ${r.expirationTime ? `<div class="stat-row"><span>Дійсний до</span><span class="val">${new Date(r.expirationTime * 1000).toLocaleTimeString('uk-UA')}</span></div>` : ''}
+        <div class="stat-row"><span>Статус</span><span class="val" style="color:${statusColors[r.status] || 'var(--muted)'}">${statusLabels[r.status] || r.status}</span></div>
+        ${r.lastError ? `<div class="stat-row"><span>Причина</span><span class="val mono" style="color:var(--red); text-align:right;">${r.lastError}</span></div>` : ''}
+        <div class="rule-actions">
+          ${['error', 'insufficient_weth', 'at_ceiling'].includes(r.status) ? `<button class="small" onclick="retryAutoOffer('${r.id}')">${r.status === 'at_ceiling' ? 'Скинути стелю і продовжити' : 'Спробувати знову'}</button>` : ''}
+          <button class="danger small" onclick="removeAutoOffer('${r.id}')">Скасувати і видалити</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  document.getElementById('countSniping').textContent = state.config.rules.length;
+  document.getElementById('countAutoOffers').textContent = (state.config.autoOffers || []).length;
+
+  const profit = state.profit || { soldCount: 0, totalCostEth: 0, totalRevenueEth: 0, totalProfitEth: 0, items: [] };
+  document.getElementById('countProfit').textContent = profit.soldCount;
+  document.getElementById('profitSoldCount').textContent = profit.soldCount;
+  document.getElementById('profitTotalCost').textContent = profit.totalCostEth + ' ETH';
+  document.getElementById('profitTotalRevenue').textContent = profit.totalRevenueEth + ' ETH';
+  const netEl = document.getElementById('profitTotalNet');
+  netEl.textContent = profit.totalProfitEth + ' ETH';
+  netEl.style.color = profit.totalProfitEth >= 0 ? 'var(--ok)' : 'var(--err)';
+
+  const profitBody = document.getElementById('profitTableBody');
+  if (!profit.items.length) {
+    profitBody.innerHTML = '<tr><td colspan="7" style="padding:16px 8px; color:var(--muted);">Поки що немає завершених угод</td></tr>';
+  } else {
+    const sorted = [...profit.items].sort((a, b) => new Date(b.soldAt) - new Date(a.soldAt));
+    profitBody.innerHTML = sorted.map((e) => {
+      const traitsLabel = (e.criteria || []).map((c) => `${c.trait_type}: ${c.value}`).join(', ');
+      const profitColor = (e.profitEth ?? 0) >= 0 ? 'var(--ok)' : 'var(--err)';
+      return `
+        <tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:6px 8px;">#${e.tokenId}</td>
+          <td style="padding:6px 8px; color:var(--muted);">${traitsLabel}</td>
+          <td style="padding:6px 8px;">${e.purchasePriceEth ?? '—'} ETH</td>
+          <td style="padding:6px 8px;">${e.soldPriceEth ?? '—'} ETH</td>
+          <td style="padding:6px 8px;">${e.netProceedsEth ?? '—'} ETH</td>
+          <td style="padding:6px 8px; color:${profitColor}; font-weight:600;">${e.profitEth ?? '—'} ETH</td>
+          <td style="padding:6px 8px; color:var(--muted);">${e.soldAt ? new Date(e.soldAt).toLocaleString('uk-UA') : '—'}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  const liveBidsList = document.getElementById('liveBidsList');
+  const groups = (state.liveTopOffers || []).filter((g) => g.offers && g.offers.length);
+  if (!groups.length) {
+    liveBidsList.innerHTML = '<div class="empty">Поки що немає даних</div>';
+  } else {
+    liveBidsList.innerHTML = groups.map((g) => `
+      <div style="margin-bottom:14px;">
+        <div class="bid-trait" style="margin-bottom:6px; font-weight:600; color:var(--text);">${g.trait_type}: ${g.value}</div>
+        ${g.offers.map((o, i) => `
+          <div class="bid-item ${o.isOwnOffer ? 'own' : ''}">
+            <div>
+              <span style="color:var(--muted); font-size:11px;">#${i + 1}</span>
+              <span class="bid-maker">${o.makerShort}</span>
+            </div>
+            <div class="bid-price">${o.priceEth.toFixed(4)} ETH</div>
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
+  }
+}
+
+async function saveConfig(partial) {
+  const res = await fetch('/api/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...state.config, ...partial }),
+  });
+  const data = await res.json();
+  state.config = data.config;
+  render();
+}
+
+document.getElementById('botToggle').onclick = () => {
+  saveConfig({ enabled: !state.config.enabled });
+};
+
+// Small per-section "uncheck all" — unlike the aggregate archetypeToggle
+// switch (which can flip everything ON if the current state happens to be
+// mixed), this always and only turns OFF, unconditionally, scoped to just
+// the rules of one kind. Handy mid-reconfiguration without touching the
+// other section or the bot's master switch.
+function disableAllInSection(kind) {
+  const rules = state.config.rules.map((r) => (r[kind] ? { ...r, enabled: false } : r));
+  saveConfig({ rules });
+}
+
+document.getElementById('dryRunToggle').onclick = () => {
+  if (state.config.dryRun) {
+    if (!confirm('Вимкнути dry-run? Бот почне робити РЕАЛЬНІ покупки за твої кошти.')) return;
+  }
+  saveConfig({ dryRun: !state.config.dryRun });
+};
+
+document.getElementById('autoRelistToggle').onclick = () => {
+  saveConfig({ autoRelistEnabled: !state.config.autoRelistEnabled });
+};
+
+async function seedArchetypeRules(btn) {
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = 'Працюю...';
+  try {
+    const res = await fetch('/api/seed-archetype-rules', { method: 'POST' });
+    const data = await res.json();
+    state.config = data.config;
+    const parts = [];
+    if (data.added && data.added.length) parts.push(`додано ${data.added.length}`);
+    if (data.upgraded && data.upgraded.length) parts.push(`оновлено ${data.upgraded.length} (додано Era+Faction)`);
+    document.getElementById('archetypeSeedResult').textContent =
+      (parts.length ? parts.join(', ') + '. ' : 'Змін нема. ') +
+      'Встанови реальний Max price по кожному — інакше bulk-перемикач його не увімкне.';
+    render();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+}
+
+async function seedMidTierRules(btn) {
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = 'Працюю...';
+  try {
+    const res = await fetch('/api/seed-midtier-archetype-rules', { method: 'POST' });
+    const data = await res.json();
+    state.config = data.config;
+    const parts = [];
+    if (data.added && data.added.length) parts.push(`додано ${data.added.length}`);
+    if (data.upgraded && data.upgraded.length) parts.push(`оновлено ${data.upgraded.length}`);
+    document.getElementById('midTierSeedResult').textContent =
+      (parts.length ? parts.join(', ') + '. ' : 'Змін нема. ') +
+      'Виставлені % і ціна — заглушки, налаштуй перед вмиканням.';
+    render();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+}
+
+document.getElementById('archetypeToggle').onclick = async () => {
+  const archetypeRules = (state.config.rules || []).filter((r) => r.archetypeSnipe);
+  const isCurrentlyOn = archetypeRules.length > 0 && archetypeRules.every((r) => r.enabled);
+  const turnOn = !isCurrentlyOn;
+  if (turnOn) {
+    const unconfirmed = archetypeRules.filter((r) => r.priceConfirmed !== true);
+    if (unconfirmed.length && !confirm(
+      `${unconfirmed.length} з ${archetypeRules.length} правил ще на заглушці ${unconfirmed[0].maxPriceEth} ETH і НЕ увімкнуться. Продовжити з рештою?`
+    )) return;
+  }
+  const res = await fetch('/api/archetype-rules/toggle', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled: turnOn }),
+  });
+  const data = await res.json();
+  state.config = data.config;
+  const resEl = document.getElementById('archetypeSeedResult');
+  if (data.skipped && data.skipped.length) {
+    resEl.textContent = `Увімкнено ${data.count}. Пропущено (заглушка ціни): ${data.skipped.join('; ')}`;
+  } else if (turnOn) {
+    resEl.textContent = `Увімкнено ${data.count} archetype-правил.`;
+  }
+  render();
+};
+
+function toggleRule(id) {
+  const rules = state.config.rules.map((r) =>
+    r.id === id ? { ...r, enabled: !r.enabled } : r
+  );
+  saveConfig({ rules });
+}
+
+function updateRule(id, field, value) {
+  const rules = state.config.rules.map((r) =>
+    r.id === id ? { ...r, [field]: parseFloat(value) } : r
+  );
+  saveConfig({ rules });
+}
+
+async function removeRule(id) {
+  await fetch('/api/rules/' + id, { method: 'DELETE' });
+  fetchState();
+}
+
+async function addRule() {
+  const trait_type = document.getElementById('newTraitType').value.trim();
+  const value = document.getElementById('newTraitValue').value.trim();
+  const floorTolerancePct = parseFloat(document.getElementById('newTolerance').value);
+  const maxPriceEth = parseFloat(document.getElementById('newMaxPrice').value);
+  if (!trait_type || !value) return alert('Вкажи trait type і значення');
+
+  await fetch('/api/rules', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ trait_type, value, floorTolerancePct, maxPriceEth, enabled: true }),
+  });
+  fetchState();
+}
+
+async function checkBestOffer() {
+  const trait_type = document.getElementById('aoTraitType').value;
+  const value = document.getElementById('aoTraitValue').value;
+  const infoEl = document.getElementById('bestOfferInfo');
+  if (!trait_type || !value) {
+    infoEl.textContent = '';
+    return;
+  }
+  infoEl.textContent = 'Перевіряю поточну найкращу ставку на ринку...';
+  try {
+    const res = await fetch(`/api/trait-offers?trait_type=${encodeURIComponent(trait_type)}&value=${encodeURIComponent(value)}`);
+    const data = await res.json();
+    if (!data.ok) {
+      infoEl.textContent = 'Не вдалось перевірити поточну ставку.';
+      return;
+    }
+    infoEl.innerHTML = data.bestOfferEth != null
+      ? `Поточна найкраща ставка на ринку: <b style="color:var(--amber)">${data.bestOfferEth} ETH</b> (${data.count} активних оферів на цей трейт)`
+      : 'Наразі жодного активного офера на цей трейт немає.';
+  } catch (err) {
+    infoEl.textContent = 'Помилка мережі під час перевірки.';
+  }
+}
+
+async function createAutoOffer() {
+  const trait_type = document.getElementById('aoTraitType').value.trim();
+  const value = document.getElementById('aoTraitValue').value.trim();
+  const startPriceEth = document.getElementById('aoStartPrice').value;
+  const ceilingEth = document.getElementById('aoCeiling').value;
+  const minIncrementEth = document.getElementById('aoIncrement').value;
+  const statusEl = document.getElementById('autoOfferStatus');
+
+  if (!trait_type || !value || !startPriceEth || !ceilingEth || !minIncrementEth) {
+    statusEl.textContent = 'Заповни всі поля.';
+    return;
+  }
+  statusEl.textContent = 'Запускаю авто-офер...';
+  try {
+    const res = await fetch('/api/auto-offers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trait_type, value, startPriceEth, ceilingEth, minIncrementEth }),
+    });
+    const data = await res.json();
+    statusEl.textContent = data.ok ? 'Запущено.' : `Помилка: ${data.error}`;
+    fetchState();
+  } catch (err) {
+    statusEl.textContent = 'Помилка мережі: ' + err.message;
+  }
+}
+
+async function toggleAutoOffer(id) {
+  await fetch('/api/auto-offers/' + id + '/toggle', { method: 'POST' });
+  fetchState();
+}
+
+async function retryAutoOffer(id) {
+  await fetch('/api/auto-offers/' + id + '/retry', { method: 'POST' });
+  fetchState();
+}
+
+async function removeAutoOffer(id) {
+  if (!confirm('Скасувати офер і видалити правило?')) return;
+  await fetch('/api/auto-offers/' + id, { method: 'DELETE' });
+  fetchState();
+}
+
+async function testToken() {
+  const tokenId = document.getElementById('testTokenId').value.trim();
+  const resultEl = document.getElementById('testTokenResult');
+  if (!tokenId) {
+    resultEl.textContent = 'Впиши token ID.';
+    return;
+  }
+  resultEl.textContent = 'Перевіряю...';
+  try {
+    const res = await fetch('/api/test-listing', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tokenId }),
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      resultEl.textContent = data.error || 'Помилка перевірки.';
+      return;
+    }
+    if (!data.matched) {
+      resultEl.textContent = `Token #${tokenId} @ ${data.priceEth} ETH — трейт не збігається з жодним правилом (${data.traits.map(t => t.trait_type + '=' + t.value).join(', ')}).`;
+    } else {
+      resultEl.textContent = `Token #${tokenId} @ ${data.priceEth} ETH — трейт збігся з правилом "${data.rule}". Дивись Активність нижче за результатом.`;
+    }
+    fetchState();
+  } catch (err) {
+    resultEl.textContent = 'Помилка мережі: ' + err.message;
+  }
+}
+
+async function checkTokenRarity() {
+  const tokenId = document.getElementById('rarityTokenId').value.trim();
+  const resultEl = document.getElementById('rarityResult');
+  if (!tokenId) {
+    resultEl.innerHTML = '<div class="empty">Впиши номер токена.</div>';
+    return;
+  }
+  resultEl.innerHTML = '<div class="empty">Перевіряю...</div>';
+  try {
+    const res = await fetch('/api/token-rarity/' + encodeURIComponent(tokenId));
+    const data = await res.json();
+    if (!data.ok) {
+      resultEl.innerHTML = `<div class="empty">${data.error || 'Помилка перевірки.'}</div>`;
+      return;
+    }
+    const sorted = [...data.traits].sort((a, b) => (a.count ?? Infinity) - (b.count ?? Infinity));
+    resultEl.innerHTML = `
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Token #${data.tokenId} — з ${data.collectionTotal ?? '?'} NFT в колекції:</div>
+      ${sorted.map((t) => `
+        <div class="stat-row">
+          <span>${t.trait_type}: <b style="color:var(--text)">${t.value}</b></span>
+          <span class="val">${t.count != null ? `${t.count} шт (${t.pctOfCollection}%)` : '—'}</span>
+        </div>
+      `).join('')}
+    `;
+  } catch (err) {
+    resultEl.innerHTML = `<div class="empty">Помилка мережі: ${err.message}</div>`;
+  }
+}
+
+fetchState();
+loadTraits();
+setInterval(fetchState, 3000);
+</script>
+</body>
+</html>
